@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INVOLVE // Маркус «Хаунд» Вэнс</title>
+  <style>
+    :root {
+      --bg-dark: #141517;
+      --panel-bg: rgba(24, 26, 29, 0.78);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --item-bg: rgba(34, 37, 41, 0.74);
+      --item-hover: rgba(58, 62, 68, 0.86);
+      --active-bg: #e6e8eb;
+      --active-text: #121315;
+      --text-main: #f1f3f5;
+      --text-muted: #adb5bd;
+      --accent: #7cc6fe;
+      --font-ui: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      user-select: none;
+    }
+
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-color: var(--bg-dark);
+      background-position: center center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      filter: grayscale(100%) contrast(1.08) brightness(0.62);
+      transform: scale(1.02);
+    }
+
+    .bg-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(15, 17, 20, 0.12) 0%, rgba(12, 13, 15, 0.78) 100%),
+        linear-gradient(180deg, rgba(12, 13, 16, 0.68) 0%, rgba(12, 13, 16, 0.22) 26%, rgba(12, 13, 16, 0.35) 75%, rgba(10, 11, 13, 0.86) 100%);
+    }
+
+    .hud {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-rows: 68px 1fr 56px;
+      padding: 0 28px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(22, 24, 27, 0.72);
+      backdrop-filter: blur(8px);
+      padding: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: rgba(241, 243, 245, 0.82);
+      border: none;
+      padding: 8px 18px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    .nav-btn.active {
+      background: var(--active-bg);
+      color: var(--active-text);
+    }
+
+    .main-stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: 230px 1fr 275px;
+      align-items: center;
+      gap: 24px;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .left-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-self: center;
+      margin-top: -36px;
+    }
+
+    .mode-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--item-bg);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-left: 3px solid transparent;
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn:hover {
+      background: var(--item-hover);
+      border-left-color: rgba(255, 255, 255, 0.55);
+      transform: translateX(3px);
+    }
+
+    .mode-btn.active {
+      background: var(--active-bg);
+      color: var(--active-text);
+      border-color: var(--active-bg);
+      border-left-color: #121315;
+    }
+
+    .center-dossier {
+      height: 100%;
+      max-height: calc(100vh - 150px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .center-dossier.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.985);
+    }
+
+    .dossier-card {
+      width: 100%;
+      max-width: 780px;
+      max-height: 100%;
+      background: rgba(18, 20, 23, 0.84);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .dossier-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .dossier-tag {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .dossier-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+    }
+
+    .toggle-panel-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toggle-panel-btn:hover {
+      background: var(--active-bg);
+      color: var(--active-text);
+    }
+
+    .dossier-body {
+      padding: 18px 22px;
+      overflow-y: auto;
+      user-select: text;
+      line-height: 1.62;
+      font-size: 14px;
+      color: #e4e7eb;
+    }
+
+    .dossier-body::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .dossier-body::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .dossier-body::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .bio-section {
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .bio-section:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .bio-section h3 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .bio-section p {
+      margin-bottom: 9px;
+      color: #d6dbe0;
+    }
+
+    .bio-section p:last-child {
+      margin-bottom: 0;
+    }
+
+    .bio-list {
+      list-style: none;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bio-list li {
+      position: relative;
+      padding-left: 16px;
+      color: #d6dbe0;
+    }
+
+    .bio-list li::before {
+      content: "—";
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .right-widgets {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-self: center;
+      margin-top: 24px;
+    }
+
+    .widget-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      padding: 12px 14px;
+    }
+
+    .widget-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .widget-header .xp-val {
+      color: #d0d5dd;
+    }
+
+    .mission-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #cfd4dc;
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .mission-row:last-child {
+      border-bottom: none;
+    }
+
+    .mission-row .count {
+      color: #9aa2ad;
+      white-space: nowrap;
+    }
+
+    .mission-row.done {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
+
+    .promo-card {
+      position: relative;
+      background: rgba(20, 22, 26, 0.85);
+      border: 1px solid var(--panel-border);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .promo-visual {
+      height: 118px;
+      background:
+        radial-gradient(circle at 65% 35%, rgba(124, 198, 254, 0.35), transparent 55%),
+        linear-gradient(135deg, #1b222c 0%, #2b3544 55%, #14181f 100%);
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      padding: 10px 12px;
+    }
+
+    .promo-grid-overlay {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 18px 18px;
+      opacity: 0.55;
+    }
+
+    .promo-badge-wrap {
+      position: relative;
+      z-index: 1;
+    }
+
+    .promo-sub {
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .promo-name {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+
+    .promo-bars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 7px 10px;
+      background: rgba(14, 16, 19, 0.9);
+    }
+
+    .promo-bar {
+      height: 2px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .promo-bar.active {
+      background: #ffffff;
+    }
+
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .brand-logo {
+      font-size: 22px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .player-hud {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+    }
+
+    .player-name {
+      color: #d0d5dd;
+      letter-spacing: 0.03em;
+    }
+
+    .level-badge {
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .hud-icon-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e4e7eb;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .hud-icon-btn:hover {
+      background: var(--active-bg);
+      color: var(--active-text);
+    }
+
+    .squad-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #e4e7eb;
+      font-weight: 600;
+    }
+
+    .restore-pill {
+      position: fixed;
+      right: 28px;
+      bottom: 68px;
+      z-index: 5;
+      background: var(--active-bg);
+      color: var(--active-text);
+      border: none;
+      padding: 9px 14px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .restore-pill.visible {
+      display: inline-block;
+    }
+
+    @media (max-width: 1024px) {
+      html, body {
+        overflow: auto;
+      }
+      .hud {
+        height: auto;
+        min-height: 100vh;
+        grid-template-rows: auto 1fr auto;
+        padding: 12px 16px;
+        gap: 16px;
+      }
+      .main-stage {
+        grid-template-columns: 1fr;
+        overflow: visible;
+        gap: 16px;
+      }
+      .left-menu, .right-widgets {
+        margin-top: 0;
+      }
+      .center-dossier {
+        max-height: none;
+      }
+      .dossier-card {
+        max-height: 75vh;
+      }
+      .top-nav {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-layer" id="bgLayer"></div>
+  <div class="bg-vignette"></div>
+
+  <button class="restore-pill" id="restoreDossierBtn" type="button">
+    Открыть досье «Хаунд»
+  </button>
+
+  <div class="hud">
+    <header class="top-bar">
+      <nav class="top-nav" id="topNav">
+        <button class="nav-btn active" data-tab="dossier" type="button">ДОСЬЕ</button>
+        <button class="nav-btn" data-tab="loadout" type="button">СНАРЯЖЕНИЕ</button>
+        <button class="nav-btn" data-tab="chronicle" type="button">ХРОНОЛОГИЯ</button>
+        <button class="nav-btn" data-tab="blackwatch" type="button">BLACKWATCH</button>
+        <button class="nav-btn" data-tab="squad" type="button">ЗВЕНО</button>
+        <button class="nav-btn" data-tab="lobby" type="button">ВИД ЛОББИ</button>
+      </nav>
+    </header>
+
+    <main class="main-stage">
+      <aside class="left-menu" id="leftMenu">
+        <button class="mode-btn active" data-section="all" type="button">ПОЛНОЕ ДОСЬЕ</button>
+        <button class="mode-btn" data-section="childhood" type="button">ДЕТСТВО И ВЫБОР</button>
+        <button class="mode-btn" data-section="sof" type="button">РЭЙНДЖЕРЫ И DELTA</button>
+        <button class="mode-btn" data-section="manhattan" type="button">2008: МАНХЭТТЕН</button>
+        <button class="mode-btn" data-section="blackwatch" type="button">ЧЁРНЫЙ ДОЗОР</button>
+      </aside>
+
+      <section class="center-dossier" id="centerDossier">
+        <div class="dossier-card">
+          <div class="dossier-header">
+            <div>
+              <div class="dossier-tag" id="dossierTag">ОПЕРАТИВНАЯ ГРУППА «ГРИФОН» // ЦЕЛЬ: ЗЕВС</div>
+              <h1 class="dossier-title" id="dossierTitle">Биография: Маркус «Хаунд» Вэнс</h1>
+            </div>
+            <button class="toggle-panel-btn" id="hideDossierBtn" type="button">СКРЫТЬ ПАНЕЛЬ</button>
+          </div>
+          <div class="dossier-body" id="dossierBody"></div>
+        </div>
+      </section>
+
+      <aside class="right-widgets">
+        <div class="widget-box">
+          <div class="widget-header">
+            <span>СТАТУС ОПЕРАЦИИ</span>
+            <span class="xp-val">ДЕНЬ 10 // 68%</span>
+          </div>
+          <div class="mission-row">
+            <span>КАРАНТИН МАНХЭТТЕНА</span>
+            <span class="count">АКТИВЕН</span>
+          </div>
+          <div class="mission-row">
+            <span>ЭВАКУАЦИЯ ГРАЖДАНСКИХ</span>
+            <span class="count">ПРИОРИТЕТ</span>
+          </div>
+          <div class="mission-row done">
+            <span>СТАЦИОНАРНЫЙ ПРОТОКОЛ</span>
+            <span class="count">СБОЙ</span>
+          </div>
+        </div>
+
+        <div class="promo-card" id="promoCard" title="Переключиться на раздел «Чёрный Дозор»">
+          <div class="promo-visual">
+            <div class="promo-grid-overlay"></div>
+            <div class="promo-badge-wrap">
+              <div class="promo-sub">GENTEK // ЧЁРНЫЙ ДОЗОР</div>
+              <div class="promo-name">GRIFFON</div>
+            </div>
+          </div>
+          <div class="promo-bars">
+            <div class="promo-bar active"></div>
+            <div class="promo-bar"></div>
+            <div class="promo-bar"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="bottom-bar">
+      <div class="brand-logo">INVOLVE</div>
+      <div class="player-hud">
+        <span class="player-name">M. VANCE [HOUND]</span>
+        <span class="level-badge">12+</span>
+        <button class="hud-icon-btn" id="quickToggleBtn" type="button" title="Скрыть/показать досье">+</button>
+        <span class="squad-status">
+          <span>&#128101;</span>
+          <span>68%</span>
+        </span>
+        <span title="Статус связи">&#9993;</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // Изображение для бэкграунда (по умолчанию прикреплённый файл image_b1c3e3.jpg)
+    const BACKGROUND_IMAGE_URL = "image_b1c3e3.jpg";
+
+    const SECTIONS = {
+      childhood: {
+        title: "Детство и выбор пути (конец 1970-х — 1980-е)",
+        paragraphs: [
+          "Маркус Вэнс вырос в рабочей семье в небольшом промышленно-портовом городке США в конце 1970-х — 1980-х годах, вдали от столичного шума. Дома держались на честном труде, взаимной выручке и простом правиле: сказал — сделай. С ранних лет он не стремился быть заводилой и не искал власти над другими, но всегда держался рядом с теми, кому приходилось туже, много возился с техникой и проводил время на улице, привыкая рано рассчитывать на себя и сохранять самообладание.",
+          "После школы армия привлекла его понятным порядком, работой плечом к плечу с товарищами и конкретными задачами — без офисной суеты и борьбы за командные кресла."
+        ]
+      },
+      sof: {
+        title: "Служба в спецназе США: 75-й полк рейнджеров и Delta Force (12+ лет)",
+        paragraphs: [
+          "Пройдя отбор в 75-й полк рейнджеров, а затем в 1-й оперативный отряд спецназа («Дельту»), Маркус отработал свыше двенадцати лет в боевых командировках, включая кампании в Ираке и Афганистане. Он специализировался на действиях в плотной городской застройке, разведке, штурме зданий и удержании секторов. К командным должностям не стремился: его сильная сторона — чёткое исполнение сложных задач в составе огневого звена, прикрытие напарников и сохранение холодного рассудка, когда план ломается в первые секунды боя."
+        ],
+        bullets: [
+          "Эпизод в 75-м полку рейнджеров: во время ночного рейда и блокирования прилегающих кварталов у узлового объекта под плотным стрелковым и гранатомётным огнём удерживал правый сектор входа в проулок, подавлял огневые точки из штурмовой винтовки с подствольным гранатомётом и дымовыми боеприпасами, а после ранения напарника прикрыл его отход и держал позицию до подхода резерва.",
+          "Эпизод в «Дельте» (1-й SFOD-D): при скрытом выдвижении и зачистке двухэтажного строения в плотной городской застройке группа столкнулась с засадой и детонацией самодельного устройства на подходе. Получив контузию и мелкие осколочные попадания, Вэнс не поддался дезориентации, выровнял огонь звена по окнам второго этажа, выстрелами из подствольного гранатомёта отсёк подкрепление со стороны двора и помог обеспечить выход группы в точку эвакуации."
+        ]
+      },
+      manhattan: {
+        title: "2008 год: утечка «Чёрного Света» и карантинный Манхэттен",
+        paragraphs: [
+          "Когда в 2008 году произошла утечка вируса «Чёрный Свет», созданного в закрытых лабораториях корпорации GENTEK под прикрытием биомедицинских исследований, Манхэттен стремительно превратился в эпицентр биологической катастрофы. Обычные службы не справлялись, больницы переполнялись, а мутировавшие заражённые начали представлять смертельную угрозу даже для вооружённых сил.",
+          "Власти перекрыли мосты и транспортные пути, сделав Манхэттен жёстко контролируемой карантинной зоной. Маркус оказался втянут в события на раннем этапе реагирования и на практике убедился, что стандартная армейская тактика против мутировавших носителей даёт сбой."
+        ]
+      },
+      blackwatch: {
+        title: "Вербовка в «Чёрный Дозор» и Оперативная группа «Грифон» (10-й день, 68% заражения)",
+        paragraphs: [
+          "Когда стало ясно, что сил на месте не хватает для сдерживания вспышки, засекреченное спецподразделение армии США «Чёрный Дозор» (под командованием генерала Питера Рэнделла и капитана Роберта Кросса) начало отбор опытных бойцов из спецподразделений.",
+          "Офицер-куратор «Чёрного Дозора», проанализировав отчёты Вэнса о выживании в условиях начавшегося хаоса и его боевую выучку, принял решение взять Маркуса в состав резервов под жёсткий режим секретности вокруг разработок GENTEK — но без командных полномочий, как надёжного линейного бойца огневого звена. На 10-й день заражения, когда инфицированными оказались уже 68% населения Манхэттена, Вэнс вошёл в Оперативную группу «Грифон», чтобы в составе подразделения участвовать в задачах по перехвату «цели Зевс». При этом он не питает вражды к мирным жителям США и при любой возможности старается помогать выводить гражданских из опасных зон, даже если это создаёт трения с более жёсткими установками отдельных операций."
+        ]
+      }
+    };
+
+    const EXTRA_TABS = {
+      loadout: {
+        tag: "ОГНЕВОЕ ЗВЕНО // CQB & URBAN",
+        title: "Снаряжение и специализация: Маркус «Хаунд» Вэнс",
+        html: `
+          <div class="bio-section">
+            <h3>Боевая роль</h3>
+            <p>Линейный боец огневого звена без стремления к командным креслам. Специализация — плотная городская застройка, разведка, штурм зданий, удержание секторов и прикрытие отхода группы при срыве первоначального плана.</p>
+          </div>
+          <div class="bio-section">
+            <h3>Основное вооружение и тактика</h3>
+            <ul class="bio-list">
+              <li>Штурмовая винтовка с подствольным гранатомётом — подавление огневых точек, постановка дымовых завес и отсечение подкреплений.</li>
+              <li>Работа в связке с напарниками в замкнутых пространствах и на подходах к укреплённым объектам.</li>
+              <li>Сохранение хладнокровия и управляемости звена при контузии, осколочных ранениях и засадах.</li>
+            </ul>
+          </div>
+        `
+      },
+      chronicle: {
+        tag: "ХРОНОЛОГИЯ СЛУЖБЫ",
+        title: "Ключевые вехи биографии",
+        html: `
+          <div class="bio-section">
+            <h3>Конец 1970-х — 1980-е</h3>
+            <p>Промышленно-портовый городок США, рабочая семья, правило «сказал — сделай», техника и уличная закалка, затем решение пойти в армию.</p>
+          </div>
+          <div class="bio-section">
+            <h3>12+ лет в спецназе (Ирак, Афганистан)</h3>
+            <p>75-й полк рейнджеров и 1-й оперативный отряд спецназа («Дельта»). Ночные рейды, зачистка зданий, удержание кварталов.</p>
+          </div>
+          <div class="bio-section">
+            <h3>2008 год — Манхэттен (10-й день, 68%)</h3>
+            <p>Утечка вируса «Чёрный Свет» из лабораторий GENTEK, карантин в Манхэттене, перевод в резерв «Чёрного Дозора» и служба в Оперативной группе «Грифон» по перехвату «цели Зевс».</p>
+          </div>
+        `
+      },
+      blackwatch: {
+        tag: "СЕКРЕТНЫЙ ПРОТОКОЛ // GENTEK",
+        title: "«Чёрный Дозор» и Оперативная группа «Грифон»",
+        html: `
+          <div class="bio-section">
+            <h3>Командование и режим секретности</h3>
+            <p>Засекреченное подразделение армии США под командованием генерала Питера Рэнделла и капитана Роберта Кросса. Вэнс зачислен в резерв под жёстким режимом секретности вокруг разработок GENTEK как надёжный боец линейного звена.</p>
+          </div>
+          <div class="bio-section">
+            <h3>Позиция по отношению к гражданским</h3>
+            <p>На 10-й день заражения (68% населения Манхэттена) включён в Оперативную группу «Грифон» для задач по перехвату «цели Зевс». При любой возможности помогает выводить мирных жителей США из опасных зон, несмотря на трения с жёсткими оперативными установками.</p>
+          </div>
+        `
+      },
+      squad: {
+        tag: "ОПЕРАТИВНЫЙ СОСТАВ",
+        title: "Звено и взаимодействие",
+        html: `
+          <div class="bio-section">
+            <h3>Взаимодействие в бою</h3>
+            <p>Вэнс работает на удержание флангов и секторов, прикрывает раненых товарищей до подхода резерва и выравнивает огонь звена в критические секунды боя.</p>
+          </div>
+        `
+      }
+    };
+
+    const bgLayer = document.getElementById("bgLayer");
+    const dossierBody = document.getElementById("dossierBody");
+    const dossierTitle = document.getElementById("dossierTitle");
+    const dossierTag = document.getElementById("dossierTag");
+    const centerDossier = document.getElementById("centerDossier");
+    const restoreBtn = document.getElementById("restoreDossierBtn");
+    const hideBtn = document.getElementById("hideDossierBtn");
+    const quickToggleBtn = document.getElementById("quickToggleBtn");
+
+    if (BACKGROUND_IMAGE_URL) {
+      bgLayer.style.backgroundImage = `url("${BACKGROUND_IMAGE_URL}")`;
+    }
+
+    function renderBioSection(key) {
+      const sec = SECTIONS[key];
+      if (!sec) return "";
+      const paras = sec.paragraphs.map((p) => `<p>${p}</p>`).join("");
+      const bullets = sec.bullets
+        ? `<ul class="bio-list">${sec.bullets.map((b) => `<li>${b}</li>`).join("")}</ul>`
+        : "";
+      return `
+        <div class="bio-section">
+          <h3>${sec.title}</h3>
+          ${paras}
+          ${bullets}
+        </div>
+      `;
+    }
+
+    function showFullBio(highlightKey = "all") {
+      dossierTag.textContent = "ОПЕРАТИВНАЯ ГРУППА «ГРИФОН» // ЦЕЛЬ: ЗЕВС";
+      dossierTitle.textContent = "Биография: Маркус «Хаунд» Вэнс";
+      if (highlightKey === "all") {
+        dossierBody.innerHTML = Object.keys(SECTIONS).map(renderBioSection).join("");
+      } else {
+        dossierBody.innerHTML = renderBioSection(highlightKey);
+      }
+      dossierBody.scrollTop = 0;
+      setDossierVisible(true);
+    }
+
+    function setDossierVisible(visible) {
+      if (visible) {
+        centerDossier.classList.remove("hidden");
+        restoreBtn.classList.remove("visible");
+      } else {
+        centerDossier.classList.add("hidden");
+        restoreBtn.classList.add("visible");
+      }
+    }
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".nav-btn").forEach((n) => n.classList.remove("active"));
+        document.querySelector('.nav-btn[data-tab="dossier"]').classList.add("active");
+        showFullBio(btn.dataset.section);
+      });
+    });
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll(".nav-btn").forEach((n) => n.classList.remove("active"));
+        btn.classList.add("active");
+
+        if (tab === "lobby") {
+          setDossierVisible(false);
+          return;
+        }
+
+        if (tab === "dossier") {
+          document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelector('.mode-btn[data-section="all"]').classList.add("active");
+          showFullBio("all");
+          return;
+        }
+
+        const extra = EXTRA_TABS[tab];
+        if (extra) {
+          dossierTag.textContent = extra.tag;
+          dossierTitle.textContent = extra.title;
+          dossierBody.innerHTML = extra.html;
+          dossierBody.scrollTop = 0;
+          setDossierVisible(true);
+        }
+      });
+    });
+
+    hideBtn.addEventListener("click", () => setDossierVisible(false));
+    restoreBtn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach((n) => n.classList.remove("active"));
+      document.querySelector('.nav-btn[data-tab="dossier"]').classList.add("active");
+      showFullBio("all");
+    });
+
+    quickToggleBtn.addEventListener("click", () => {
+      const isHidden = centerDossier.classList.contains("hidden");
+      setDossierVisible(isHidden);
+    });
+
+    document.getElementById("promoCard").addEventListener("click", () => {
+      document.querySelector('.nav-btn[data-tab="blackwatch"]').click();
+    });
+
+    showFullBio("all");
+  </script>
+</body>
+</html>
